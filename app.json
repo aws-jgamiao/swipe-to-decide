@@ -12,9 +12,8 @@
     },
     "android": {
       "adaptiveIcon": {
-        "backgroundColor": "#ffc93c",
+        "backgroundColor": "#0b47d6",
         "foregroundImage": "./assets/android-icon-foreground.png",
-        "backgroundImage": "./assets/android-icon-background.png",
         "monochromeImage": "./assets/android-icon-monochrome.png"
       },
       "predictiveBackGestureEnabled": false
@@ -27,7 +26,20 @@
       "baseUrl": "/swipe-to-decide"
     },
     "plugins": [
-      "expo-font"
+      "expo-font",
+      [
+        "expo-splash-screen",
+        {
+          "image": "./assets/splash-icon.png",
+          "imageWidth": 220,
+          "resizeMode": "contain",
+          "backgroundColor": "#ffc93c",
+          "dark": {
+            "image": "./assets/splash-icon.png",
+            "backgroundColor": "#1e1430"
+          }
+        }
+      ]
     ]
   }
 }

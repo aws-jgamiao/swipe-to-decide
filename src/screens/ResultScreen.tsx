@@ -12,9 +12,15 @@ type Props = {
   onAgain: () => void;
   onRematch: () => void;
   onCelebrate: () => void;
+  /** Live rooms: only the host gets the buttons; everyone else sees this line. */
+  waitingText?: string;
+  /** Live rooms: the host's chaos pick, replayed on every phone. */
+  chaosFrom?: { pos: number; seq: number } | null;
+  /** Live rooms: ask the host to pick, instead of picking on this phone. */
+  onChaos?: () => void;
 };
 
-export function ResultScreen({ ranked, players, onAgain, onRematch, onCelebrate }: Props) {
+export function ResultScreen({ ranked, players, onAgain, onRematch, onCelebrate, waitingText, chaosFrom, onChaos }: Props) {
   const t = useTheme();
   const { width, height } = useWindowDimensions();
   const wide = width >= 820;
@@ -39,25 +45,36 @@ export function ResultScreen({ ranked, players, onAgain, onRematch, onCelebrate 
       } Decision made.`
     : `${best.item.name} came closest with ${best.yes.length} of ${players.length} yes votes. Rematch the top 3, or let chaos decide.`;
 
-  const spin = () => {
-    if (spinning) return;
+  /** Light up the top options in turn, then land on `finalPos` (random if not given). */
+  const spin = (finalPos?: number) => {
+    if (timer.current) clearTimeout(timer.current);
     setSpinning(true);
     setChaos(null);
-    const steps = 12 + Math.floor(Math.random() * pool.length);
+    const target = finalPos ?? Math.floor(Math.random() * pool.length);
+    const steps = 4 * pool.length + target;
     let n = 0;
     const tick = () => {
       setHot(n % pool.length);
       if (n < steps) {
         n++;
-        timer.current = setTimeout(tick, 60 + n * 12);
+        timer.current = setTimeout(tick, 60 + n * 14);
       } else {
-        setChaos(pool[n % pool.length]);
+        setChaos(pool[target]);
         setSpinning(false);
         onCelebrate();
       }
     };
     tick();
   };
+
+  // Replay the host's pick when it arrives.
+  const chaosSeq = chaosFrom?.seq;
+  useEffect(() => {
+    if (chaosSeq === undefined || !chaosFrom) return;
+    const id = setTimeout(() => spin(Math.min(chaosFrom.pos, pool.length - 1)), 0);
+    return () => clearTimeout(id);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [chaosSeq]);
 
   return (
     <View style={[styles.wrap, wide && styles.row]}>
@@ -113,11 +130,15 @@ export function ResultScreen({ ranked, players, onAgain, onRematch, onCelebrate 
         <Text style={[styles.chaos, { color: t.ink }]} accessibilityLiveRegion="polite">
           {chaos ? `Chaos says: ${chaos.item.name}` : ''}
         </Text>
-        <View style={styles.btns}>
-          <Button label="New round" onPress={onAgain} />
-          {ranked.length > 3 && <Button label="Rematch top 3" variant="ghost" onPress={onRematch} />}
-          <Button label="Chaos pick" variant="ghost" onPress={spin} disabled={spinning} />
-        </View>
+        {waitingText ? (
+          <Text style={[styles.lead, { color: t.muted }]}>{waitingText}</Text>
+        ) : (
+          <View style={styles.btns}>
+            <Button label="New round" onPress={onAgain} />
+            {ranked.length > 3 && <Button label="Rematch top 3" variant="ghost" onPress={onRematch} />}
+            <Button label="Chaos pick" variant="ghost" onPress={() => (onChaos ? onChaos() : spin())} disabled={spinning} />
+          </View>
+        )}
         <Text style={[styles.note, { color: t.muted }]}>Blue ring = starred as a must-have. Stars count double.</Text>
       </View>
     </View>
